@@ -162,7 +162,7 @@ textarea {
 
 .topbar-search-box input {
   width: 100%;
-  padding: 0.55rem 2.4rem 0.55rem 1rem;
+  padding-block: 0.55rem; padding-inline: 2.4rem 1rem;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
   border-radius: 999px;
@@ -179,7 +179,7 @@ textarea {
 
 .topbar-search-icon {
   position: absolute;
-  right: 12px;
+  inset-inline-start: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: #94a3b8;
@@ -565,7 +565,7 @@ textarea {
 .thumbnail-category-badge {
   position: absolute;
   top: 10px;
-  right: 10px;
+  inset-inline-start: 10px;
   background: rgba(15, 23, 42, 0.78);
   backdrop-filter: blur(4px);
   color: #ffffff;
@@ -578,7 +578,7 @@ textarea {
 .thumbnail-price-badge {
   position: absolute;
   bottom: 10px;
-  left: 10px;
+  inset-inline-end: 10px;
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.3rem 0.65rem;
@@ -1048,7 +1048,7 @@ tbody tr:hover td {
 
 .search-input-icon {
   position: absolute;
-  right: 12px;
+  inset-inline-start: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: #94a3b8;
@@ -1063,7 +1063,7 @@ tbody tr:hover td {
 
 .search-clear-btn {
   position: absolute;
-  left: 10px;
+  inset-inline-end: 10px;
   top: 50%;
   transform: translateY(-50%);
   background: none;
@@ -1076,7 +1076,7 @@ tbody tr:hover td {
 
 [dir="ltr"] .search-clear-btn {
   left: auto;
-  right: 10px;
+  inset-inline-start: 10px;
 }
 
 .filter-actions {
