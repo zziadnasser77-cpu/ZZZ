@@ -7,7 +7,7 @@ import './index.css'
 import App from './App'
 import { AuthProvider } from './auth'
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } })
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 60_000 } } })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
