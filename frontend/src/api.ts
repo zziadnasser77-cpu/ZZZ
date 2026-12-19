@@ -69,10 +69,10 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
 export async function downloadFile(path: string, filename: string): Promise<void> {
   const headers = new Headers()
   if (access) headers.set('Authorization', `Bearer ${access}`)
-  let res = await fetch(`/api/v1${path}`, { headers })
+  let res = await fetch(`${API_BASE}/api/v1${path}`, { headers })
   if (res.status === 401 && refresh && (await (refreshing ??= doRefresh().finally(() => (refreshing = null))))) {
     if (access) headers.set('Authorization', `Bearer ${access}`)
-    res = await fetch(`/api/v1${path}`, { headers })
+    res = await fetch(`${API_BASE}/api/v1${path}`, { headers })
   }
   if (!res.ok) throw new ApiError(res.status, 'download_failed', res.statusText)
   const url = URL.createObjectURL(await res.blob())
