@@ -1,0 +1,4 @@
+# Cloudflare Pages: build command "npm run build", output directory "dist".
+# Set VITE_API_URL in Pages project settings to the backend public URL.
+name = "smses-app"
+pages_build_output_dir = "dist"

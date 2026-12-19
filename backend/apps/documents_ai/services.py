@@ -2,7 +2,9 @@ import io
 import json
 import logging
 import re
+import tempfile
 import zipfile
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 
@@ -10,6 +12,8 @@ import fitz
 from PIL import Image
 
 from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -21,6 +25,40 @@ from apps.documents_ai.models import Document, ExtractionField, ExtractionJob
 from apps.pricing.models import PriceList, PriceListItem
 
 logger = logging.getLogger(__name__)
+
+
+def _save_model_image(filename: str, data: bytes) -> str:
+    """Save an extracted product image via default storage (R2 or local)."""
+    name = default_storage.save(f"models/{filename}", ContentFile(data))
+    return default_storage.url(name)
+
+
+@contextmanager
+def _local_document_path(document):
+    """Yield a local filesystem path for the document file.
+
+    Works for both local storage and R2/S3 (downloads to a temp file),
+    since PDF/Excel parsers need a real path.
+    """
+    if not document.file:
+        yield None
+        return
+    try:
+        yield document.file.path
+        return
+    except (NotImplementedError, ValueError):
+        pass
+    suffix = Path(document.file.name).suffix
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
+    try:
+        with document.file.open("rb") as src:
+            for chunk in src.chunks():
+                tmp.write(chunk)
+        tmp.close()
+        yield tmp.name
+    finally:
+        tmp.close()
+        Path(tmp.name).unlink(missing_ok=True)
 
 
 def _sanitize_text(text) -> str:
@@ -44,18 +82,12 @@ def _extract_from_excel(file_path: str, doc_title: str) -> list[dict]:
 
     # 1. Extract embedded images from xlsx zip archive
     try:
-        media_models_dir = Path(settings.MEDIA_ROOT) / "models"
-        media_models_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(file_path, "r") as z:
             media_files = sorted(
                 [n for n in z.namelist() if n.startswith("xl/media/") and n.lower().endswith((".png", ".jpg", ".jpeg"))]
             )
             for mf in media_files:
-                base = Path(mf).name
-                dest = media_models_dir / base
-                with open(dest, "wb") as f:
-                    f.write(z.read(mf))
-                extracted_images.append(f"/media/models/{base}")
+                extracted_images.append(_save_model_image(Path(mf).name, z.read(mf)))
     except Exception as exc:
         logger.warning("Could not extract images from Excel zip: %s", exc)
 
@@ -119,17 +151,16 @@ def _extract_from_excel(file_path: str, doc_title: str) -> list[dict]:
 
 
 def _crop_and_save_pdf_image(doc, page_num: int, rect: fitz.Rect, filename: str) -> str:
-    """Crops a region of a PDF page and saves it to media/models/."""
+    """Crops a region of a PDF page and saves it via default storage."""
     try:
-        media_models_dir = Path(settings.MEDIA_ROOT) / "models"
-        media_models_dir.mkdir(parents=True, exist_ok=True)
-        dest = media_models_dir / filename
-        if not dest.exists() or dest.stat().st_size < 1000:
+        name = f"models/{filename}"
+        if not default_storage.exists(name):
             if doc and 0 <= page_num < len(doc):
                 page = doc[page_num]
                 pix = page.get_pixmap(clip=rect, dpi=140)
-                pix.save(str(dest))
-        return f"/media/models/{filename}"
+                return _save_model_image(filename, pix.tobytes("png"))
+            return ""
+        return default_storage.url(name)
     except Exception as exc:
         logger.warning("Could not crop PDF image %s: %s", filename, exc)
         return ""
@@ -154,8 +185,6 @@ def _extract_with_gemini_vision(file_path: str, doc_title: str) -> list[dict]:
         total_pages = len(doc)
         logger.info("Extracting with Gemini Vision from %s (%d pages)...", doc_title, total_pages)
 
-        models_dir = Path(settings.MEDIA_ROOT) / "models"
-        models_dir.mkdir(parents=True, exist_ok=True)
 
         extracted_items = []
         seen_skus = set()
@@ -236,18 +265,16 @@ def _extract_with_gemini_vision(file_path: str, doc_title: str) -> list[dict]:
                             try:
                                 cropped_img = pil_page_img.crop(crop_box)
                                 if cropped_img.width > 30 and cropped_img.height > 30:
-                                    img_filename = f"{clean_sku}.jpg"
-                                    dest_path = models_dir / img_filename
-                                    cropped_img.save(dest_path, "JPEG", quality=90)
-                                    img_url = f"/media/models/{img_filename}"
+                                    buf = io.BytesIO()
+                                    cropped_img.save(buf, "JPEG", quality=90)
+                                    img_url = _save_model_image(f"{clean_sku}.jpg", buf.getvalue())
                             except Exception as crop_err:
                                 logger.warning("Could not crop product image for %s: %s", clean_sku, crop_err)
 
                     if not img_url:
-                        img_filename = f"{clean_sku}_page.jpg"
-                        dest_path = models_dir / img_filename
-                        pil_page_img.save(dest_path, "JPEG", quality=80)
-                        img_url = f"/media/models/{img_filename}"
+                        buf = io.BytesIO()
+                        pil_page_img.save(buf, "JPEG", quality=80)
+                        img_url = _save_model_image(f"{clean_sku}_page.jpg", buf.getvalue())
 
                     itm["image_url"] = img_url
                     itm["sku"] = clean_sku
@@ -1443,29 +1470,28 @@ def _extract_from_pdf(file_path: str, doc_title: str) -> list[dict]:
     return items
 
 
-@transaction.atomic
-def trigger_ai_extraction(
-    document: Document,
-    target_entity_type: str,
-    provider: str = "GEMINI_FLASH_GATEWAY",
-    user=None,
-) -> ExtractionJob:
-    """Invokes AI extraction gateway and creates structured draft fields awaiting human review (§12.1)."""
-    job = ExtractionJob.objects.create(
-        document=document,
-        target_entity_type=target_entity_type,
-        provider=provider,
-        status=ExtractionJob.Status.PROCESSING,
-    )
+def run_extraction_job(job_id, user_id=None) -> ExtractionJob:
+    """Execute extraction for an existing job (Celery worker or inline)."""
+    job = ExtractionJob.objects.select_related("document").get(pk=job_id)
+    document = job.document
+    provider = job.provider
+    user = None
+    if user_id:
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.filter(pk=user_id).first()
+    job.status = ExtractionJob.Status.PROCESSING
+    job.progress_percent = 10
+    job.error_message = ""
+    job.save(update_fields=["status", "progress_percent", "error_message", "updated_at"])
 
     parsed_items = []
     file_processed = False
 
-    if document.file and hasattr(document.file, "path"):
-        try:
-            file_path = document.file.path
-            path_obj = Path(file_path)
-            if path_obj.is_file():
+    try:
+        with _local_document_path(document) as file_path:
+            if file_path:
+                path_obj = Path(file_path)
                 if path_obj.suffix.lower() in [".xlsx", ".xls"]:
                     parsed_items = _extract_from_excel(file_path, document.title)
                     file_processed = True
@@ -1475,8 +1501,9 @@ def trigger_ai_extraction(
                     if not parsed_items:
                         parsed_items = _extract_from_pdf(file_path, document.title)
                     file_processed = True
-        except Exception as exc:
-            logger.warning("Could not read document file %s: %s", document.file, exc)
+    except Exception as exc:
+        logger.warning("Could not read document file %s: %s", document.file, exc)
+        job.error_message = f"تعذر قراءة ملف المستند: {exc}"
 
     # Human review is a real gate: extraction NEVER auto-approves or
     # auto-publishes. Missing values are flagged [UNKNOWN/NEEDS_REVIEW]
@@ -1524,6 +1551,7 @@ def trigger_ai_extraction(
         )
 
     job.status = ExtractionJob.Status.AWAITING_REVIEW
+    job.progress_percent = 100
     job.confidence_score = Decimal("0")
     job.raw_response = {
         "parsed_items_count": len(parsed_items),
@@ -1532,7 +1560,7 @@ def trigger_ai_extraction(
         "file_processed": file_processed,
         "message": "" if parsed_items else "لم يتم العثور على أجهزة واضحة في المستند؛ الحقول بانتظار إدخال/مراجعة بشرية.",
     }
-    job.save(update_fields=["status", "confidence_score", "raw_response", "updated_at"])
+    job.save(update_fields=["status", "progress_percent", "error_message", "confidence_score", "raw_response", "updated_at"])
 
     log_event(
         "documents_ai.extraction_completed",
@@ -1541,6 +1569,37 @@ def trigger_ai_extraction(
         summary=f"اكتمال استخراج البيانات وبانتظار المراجعة البشرية للمستند {document.document_number} ({len(parsed_items)} جهاز)",
         changes={"job_number": job.job_number, "items_count": len(parsed_items)},
     )
+    return job
+
+
+def trigger_ai_extraction(
+    document: Document,
+    target_entity_type: str,
+    provider: str = "GEMINI_FLASH_GATEWAY",
+    user=None,
+) -> ExtractionJob:
+    """Create an extraction job and run it in the background when Redis is
+    configured; otherwise run synchronously so nothing breaks (§12.1)."""
+    job = ExtractionJob.objects.create(
+        document=document,
+        target_entity_type=target_entity_type,
+        provider=provider,
+        status=ExtractionJob.Status.PENDING,
+        progress_percent=0,
+    )
+    user_id = getattr(user, "pk", None)
+    if getattr(settings, "CELERY_TASK_ALWAYS_EAGER", True):
+        return run_extraction_job(job.pk, user_id=user_id)
+    from apps.documents_ai.tasks import run_extraction_job_task
+
+    try:
+        run_extraction_job_task.delay(job.pk, user_id)
+    except Exception as exc:  # broker unreachable: visible failure, no silent loss
+        logger.exception("Could not enqueue extraction job %s", job.job_number)
+        job.status = ExtractionJob.Status.FAILED
+        job.error_message = f"تعذر إرسال مهمة الاستخراج إلى العامل الخلفي: {exc}"
+        job.save(update_fields=["status", "error_message", "updated_at"])
+    job.refresh_from_db()
     return job
 
 

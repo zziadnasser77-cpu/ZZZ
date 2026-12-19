@@ -37,6 +37,8 @@ interface ExtractionJob {
   status: string
   provider: string
   confidence_score: string | number
+  progress_percent?: number
+  error_message?: string
   reviewed_by_name?: string
   reviewed_at?: string
   review_notes?: string
@@ -337,7 +339,7 @@ export default function DocumentsAIPage() {
                       </td>
                       <td>
                         <span className={`badge status-${j.status.toLowerCase()}`}>
-                          {t(`documents.extractionStatuses.${j.status}` as any) || j.status}
+                          {t(`documents.extractionStatuses.${j.status}` as any) || j.status}{(j.status === 'PROCESSING' || j.status === 'PENDING') && j.progress_percent != null ? ` ${j.progress_percent}%` : ''}
                         </span>
                       </td>
                       <td>{j.reviewed_by_name || 'بانتظار المراجعة'}</td>
@@ -600,7 +602,8 @@ export default function DocumentsAIPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '16px', background: '#f8fafc', padding: '0.75rem', borderRadius: '8px' }}>
               <div><strong>المستند الأصلي:</strong> {selectedJob.document_title}</div>
               <div><strong>بوابة المزود:</strong> {selectedJob.provider}</div>
-              <div><strong>الحالة:</strong> {selectedJob.status}</div>
+              <div><strong>الحالة:</strong> {selectedJob.status}{selectedJob.progress_percent != null ? ` — ${selectedJob.progress_percent}%` : ''}</div>
+              {selectedJob.error_message && <div style={{ color: 'red' }}><strong>الخطأ:</strong> {selectedJob.error_message}</div>}
               <div><strong>متوسط نسبة الثقة:</strong> {(Number(selectedJob.confidence_score) * 100).toFixed(1)}%</div>
             </div>
 

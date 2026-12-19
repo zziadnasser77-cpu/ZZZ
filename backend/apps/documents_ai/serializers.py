@@ -82,6 +82,8 @@ class ExtractionJobSerializer(serializers.ModelSerializer):
             "reviewed_by_name",
             "reviewed_at",
             "review_notes",
+            "progress_percent",
+            "error_message",
             "fields",
             "created_at",
             "updated_at",
@@ -92,6 +94,8 @@ class ExtractionJobSerializer(serializers.ModelSerializer):
             "confidence_score",
             "reviewed_by",
             "reviewed_at",
+            "progress_percent",
+            "error_message",
             "created_at",
             "updated_at",
         ]

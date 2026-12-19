@@ -44,9 +44,13 @@ class DocumentViewSet(viewsets.ModelViewSet):
             provider=provider,
             user=request.user,
         )
-        return Response(
-            ExtractionJobSerializer(job, context={"request": request}).data, status=status.HTTP_201_CREATED
+        # 202 when queued for the background worker, 201 when already done inline.
+        code = (
+            status.HTTP_202_ACCEPTED
+            if job.status in (ExtractionJob.Status.PENDING, ExtractionJob.Status.PROCESSING)
+            else status.HTTP_201_CREATED
         )
+        return Response(ExtractionJobSerializer(job, context={"request": request}).data, status=code)
 
 
 class ExtractionJobViewSet(viewsets.ReadOnlyModelViewSet):

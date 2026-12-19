@@ -120,6 +120,52 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# --- Media storage: Cloudflare R2 (S3-compatible) when configured, local otherwise ---
+# Set all of R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET_NAME /
+# R2_ENDPOINT_URL (https://<account-id>.r2.cloudflarestorage.com) to enable.
+# R2_PUBLIC_DOMAIN is optional (custom domain or r2.dev public URL host).
+R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID", default="")
+R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY", default="")
+R2_BUCKET_NAME = env("R2_BUCKET_NAME", default="")
+R2_ENDPOINT_URL = env("R2_ENDPOINT_URL", default="")
+R2_PUBLIC_DOMAIN = env("R2_PUBLIC_DOMAIN", default="")
+
+if R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME and R2_ENDPOINT_URL:
+    _r2_options = {
+        "access_key": R2_ACCESS_KEY_ID,
+        "secret_key": R2_SECRET_ACCESS_KEY,
+        "bucket_name": R2_BUCKET_NAME,
+        "endpoint_url": R2_ENDPOINT_URL,
+        "region_name": "auto",
+        "default_acl": None,
+        "querystring_auth": not bool(R2_PUBLIC_DOMAIN),
+        "file_overwrite": False,
+    }
+    if R2_PUBLIC_DOMAIN:
+        _r2_options["custom_domain"] = R2_PUBLIC_DOMAIN
+    STORAGES = {
+        "default": {"BACKEND": "storages.backends.s3.S3Storage", "OPTIONS": _r2_options},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+    }
+    if R2_PUBLIC_DOMAIN:
+        MEDIA_URL = f"https://{R2_PUBLIC_DOMAIN}/"
+else:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+    }
+
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+# --- Transactional email (Resend or Brevo SMTP) ---
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", default="")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="SMSES <no-reply@example.com>")
+
 # Reverse proxy hops (0 = do not trust X-Forwarded-For from clients)
 NUM_PROXIES = env.int("NUM_PROXIES", default=0)
 
@@ -171,9 +217,17 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# Celery (ADR-039)
-CELERY_BROKER_URL = env("REDIS_URL", default="redis://localhost:6379/0")
-CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_EAGER", default=DEBUG)
+# Celery (ADR-039). Without REDIS_URL, tasks run synchronously (eager)
+# so development and single-service deploys keep working.
+REDIS_URL = env("REDIS_URL", default="")
+CELERY_BROKER_URL = REDIS_URL or "redis://localhost:6379/0"
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=REDIS_URL or "cache+memory://")
+CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_EAGER", default=DEBUG or not REDIS_URL)
+CELERY_TASK_EAGER_PROPAGATES = False
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_TIME_LIMIT = env.int("CELERY_TASK_TIME_LIMIT", default=1800)
+CELERY_TASK_SOFT_TIME_LIMIT = env.int("CELERY_TASK_SOFT_TIME_LIMIT", default=1500)
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 
 

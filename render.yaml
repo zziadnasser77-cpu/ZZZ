@@ -22,9 +22,19 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: DATABASE_URL
-        fromDatabase:
-          name: smses-db
-          property: connectionString
+        sync: false  # Neon PostgreSQL connection string
+      - key: REDIS_URL
+        sync: false  # internal Redis; omit to run extraction synchronously
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_ENDPOINT_URL
+        sync: false
+      - key: R2_PUBLIC_DOMAIN
+        sync: false
 
   # 2. React PWA Frontend (24/7 Free Static Site)
   - type: web
@@ -41,8 +51,35 @@ services:
         source: "/*"
         destination: "/index.html"
 
-databases:
-  # 3. PostgreSQL Database (Free Tier)
-  - name: smses-db
+  # 3. Celery worker (paid on Render; free alternative: Oracle/Railway compose)
+  - type: worker
+    name: smses-worker
+    runtime: python
     region: frankfurt
-    plan: free
+    plan: starter
+    rootDir: backend
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "celery -A config worker --loglevel=info --concurrency=1"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: SECRET_KEY
+        sync: false
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_ENDPOINT_URL
+        sync: false
+      - key: R2_PUBLIC_DOMAIN
+        sync: false

@@ -1,0 +1,35 @@
+# Oracle Cloud Always Free (or any VPS): backend + Celery worker + Redis.
+# Database stays on Neon, media on Cloudflare R2, frontend on Cloudflare Pages.
+# Copy .env.example to .env and fill values, then: docker compose up -d --build
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "${PORT:-8000}:8000"
+    depends_on:
+      - redis
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    command: celery -A config worker --loglevel=info --concurrency=2
+    depends_on:
+      - redis
+      - backend
+
+volumes:
+  redis-data:

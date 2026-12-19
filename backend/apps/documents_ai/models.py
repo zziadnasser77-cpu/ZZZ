@@ -88,6 +88,8 @@ class ExtractionJob(BaseModel):
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     review_notes = models.TextField(blank=True)
+    progress_percent = models.PositiveSmallIntegerField(default=0)
+    error_message = models.TextField(blank=True)
 
     class Meta:
         ordering = ["-created_at"]
