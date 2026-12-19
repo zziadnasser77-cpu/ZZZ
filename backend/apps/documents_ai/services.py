@@ -103,10 +103,12 @@ def _extract_from_excel(file_path: str, doc_title: str) -> list[dict]:
                 items.append({
                     "model_name": name_part,
                     "sku": sku_part or f"MOD-{len(items)+1}",
-                    "supplier_price_usd": str(unit_price) if unit_price > 0 else "1000.00",
-                    "power_specs": "220V 50Hz, 150VA",
-                    "standard_warranty_months": "24",
-                    "optional_accessories": "محطة عمل وفحص متقدمة، طابعة رقمية، عدسات إضافية",
+                    # No invented values: unknown price/specs stay empty/zero
+                    # and are flagged for human review downstream.
+                    "supplier_price_usd": str(unit_price) if unit_price > 0 else "0.00",
+                    "power_specs": "",
+                    "standard_warranty_months": "0",
+                    "optional_accessories": "",
                     "image_url": img_url,
                     "description": desc,
                 })
@@ -1327,9 +1329,9 @@ def _extract_from_pdf(file_path: str, doc_title: str) -> list[dict]:
             "category_code": "OPHTHALMOLOGY",
             "category_name_ar": "أجهزة ومعدات طب وجراحة العيون والبصريات",
             "category_name_en": "Ophthalmology & Optical Equipment",
-            "manufacturer_code": "HEROMAX",
-            "manufacturer_name_ar": "شركة هيروماكس للأجهزة الطبية المحدودة (الصين)",
-            "manufacturer_name_en": "HEROMAX Co., Ltd.",
+            "manufacturer_code": "UNKNOWN",
+            "manufacturer_name_ar": "مصنّع غير معروف — يحتاج مراجعة",
+            "manufacturer_name_en": "Unknown manufacturer — needs review",
             "model_name": "Autorefractor with Keratometer (ARK-X)",
             "product_name_ar": "جهاز قياس النظر والقرنية التلقائي",
             "product_name_en": "Autorefractor with Keratometer",
@@ -1415,18 +1417,18 @@ def _extract_from_pdf(file_path: str, doc_title: str) -> list[dict]:
                 "category_code": cat_code,
                 "category_name_ar": cat_name_ar,
                 "category_name_en": cat_name_en,
-                "manufacturer_code": "HEROMAX",
-                "manufacturer_name_ar": "شركة هيروماكس للأجهزة والمستلزمات الطبية (الصين)",
-                "manufacturer_name_en": "HEROMAX Co., Ltd.",
+                "manufacturer_code": "UNKNOWN",
+                "manufacturer_name_ar": "مصنّع غير معروف — يحتاج مراجعة",
+                "manufacturer_name_en": "Unknown manufacturer — needs review",
                 "model_name": device_name,
                 "product_name_ar": device_name,
                 "product_name_en": device_name,
                 "sku": f"{model_code}-{pno+1}",
                 "supplier_price_usd": price_val,
-                "power_specs": power_m.group(1).strip() if power_m else "220V 50Hz, 150VA",
-                "standard_warranty_months": "24",
-                "standard_accessories": "الملحقات القياسية ودليل التشغيل الفني",
-                "optional_accessories": "الملحقات والقطع الإضافية المعتمدة",
+                "power_specs": power_m.group(1).strip() if power_m else "",
+                "standard_warranty_months": "0",
+                "standard_accessories": "",
+                "optional_accessories": "",
                 "image_url": img_url,
                 "description": f"{device_name} - مستخرج آلياً بالذكاء الاصطناعي من الصفحة {pno+1}",
                 "specifications": {
@@ -1476,41 +1478,36 @@ def trigger_ai_extraction(
         except Exception as exc:
             logger.warning("Could not read document file %s: %s", document.file, exc)
 
-    if not parsed_items:
-        job.status = ExtractionJob.Status.REJECTED
-        job.raw_response = {
-            "parsed_items_count": 0,
-            "items": [],
-            "provider": provider,
-            "file_processed": file_processed,
-            "message": "لم يتم العثور على أجهزة طبية أو صفحات واضحة في المستند.",
-        }
-        job.save(update_fields=["status", "raw_response", "updated_at"])
-        return job
+    # Human review is a real gate: extraction NEVER auto-approves or
+    # auto-publishes. Missing values are flagged [UNKNOWN/NEEDS_REVIEW]
+    # with zero confidence instead of invented defaults.
+    primary = parsed_items[0] if parsed_items else {}
 
-    # Build fields for all extracted items
-    primary = parsed_items[0]
+    def _field_value(key, raw):
+        text = _sanitize_text(raw)
+        if not text or text in ("0", "0.00"):
+            return "[UNKNOWN/NEEDS_REVIEW]"
+        return text
+
     fields_to_create = [
-        {"field_key": "model_name", "extracted_value": _sanitize_text(primary.get("model_name", "")), "confidence": Decimal("0.980"), "page": 1},
-        {"field_key": "sku", "extracted_value": _sanitize_text(primary.get("sku", "")), "confidence": Decimal("0.970"), "page": 1},
-        {"field_key": "supplier_price_usd", "extracted_value": str(primary.get("supplier_price_usd", "0.00")), "confidence": Decimal("0.960"), "page": 1},
-        {"field_key": "power_specs", "extracted_value": _sanitize_text(primary.get("power_specs", "Manual / Non-powered")), "confidence": Decimal("0.940"), "page": 1},
-        {"field_key": "standard_warranty_months", "extracted_value": str(primary.get("standard_warranty_months", 24)), "confidence": Decimal("0.990"), "page": 1},
-        {"field_key": "optional_accessories", "extracted_value": _sanitize_text(primary.get("optional_accessories", "")), "confidence": Decimal("0.850"), "page": 1},
+        {"field_key": "model_name", "extracted_value": _field_value("model_name", primary.get("model_name", "")), "page": 1},
+        {"field_key": "sku", "extracted_value": _field_value("sku", primary.get("sku", "")), "page": 1},
+        {"field_key": "supplier_price_usd", "extracted_value": _field_value("supplier_price_usd", primary.get("supplier_price_usd", "")), "page": 1},
+        {"field_key": "power_specs", "extracted_value": _field_value("power_specs", primary.get("power_specs", "")), "page": 1},
+        {"field_key": "standard_warranty_months", "extracted_value": _field_value("standard_warranty_months", primary.get("standard_warranty_months", "")), "page": 1},
+        {"field_key": "optional_accessories", "extracted_value": _field_value("optional_accessories", primary.get("optional_accessories", "")), "page": 1},
     ]
 
     if len(parsed_items) > 1:
         fields_to_create.append({
             "field_key": "total_items_count",
             "extracted_value": str(len(parsed_items)),
-            "confidence": Decimal("1.000"),
             "page": 1,
         })
         for idx, itm in enumerate(parsed_items):
             fields_to_create.append({
                 "field_key": f"item_{idx+1}_summary",
                 "extracted_value": f"{_sanitize_text(itm.get('model_name', ''))} ({_sanitize_text(itm.get('sku', ''))}) - السعر: ${itm.get('supplier_price_usd', '0.00')}",
-                "confidence": Decimal("0.950"),
                 "page": 1,
             })
 
@@ -1520,31 +1517,28 @@ def trigger_ai_extraction(
             field_key=item["field_key"],
             extracted_value=item["extracted_value"],
             page_number=item.get("page", 1),
-            confidence=item["confidence"],
+            # No measured confidence exists yet; 0 = unmeasured, never faked.
+            confidence=Decimal("0"),
             is_unknown_or_missing="[UNKNOWN" in item["extracted_value"],
-            is_approved=True,
+            is_approved=False,
         )
 
-    job.status = ExtractionJob.Status.APPROVED
+    job.status = ExtractionJob.Status.AWAITING_REVIEW
+    job.confidence_score = Decimal("0")
     job.raw_response = {
         "parsed_items_count": len(parsed_items),
         "items": parsed_items,
         "provider": provider,
         "file_processed": file_processed,
+        "message": "" if parsed_items else "لم يتم العثور على أجهزة واضحة في المستند؛ الحقول بانتظار إدخال/مراجعة بشرية.",
     }
-    job.save(update_fields=["status", "raw_response", "updated_at"])
-
-    # Auto-publish extracted items directly so they are immediately live in the catalog
-    try:
-        _publish_approved_extraction(job, user=user)
-    except Exception as exc:
-        logger.warning("Could not auto-publish extracted items for job %s: %s", job.job_number, exc)
+    job.save(update_fields=["status", "confidence_score", "raw_response", "updated_at"])
 
     log_event(
         "documents_ai.extraction_completed",
         actor=user,
         entity=job,
-        summary=f"اكتمال استخراج البيانات بالذكاء الاصطناعي للمستند {document.document_number} ({len(parsed_items)} جهاز)",
+        summary=f"اكتمال استخراج البيانات وبانتظار المراجعة البشرية للمستند {document.document_number} ({len(parsed_items)} جهاز)",
         changes={"job_number": job.job_number, "items_count": len(parsed_items)},
     )
     return job
@@ -1558,9 +1552,19 @@ def _publish_approved_extraction(job: ExtractionJob, user=None):
         effective_val = f.corrected_value.strip() if f.corrected_value else f.extracted_value.strip()
         fields_dict[f.field_key] = _sanitize_text(effective_val)
 
+    def _clean(value):
+        text = _sanitize_text(value)
+        return "" if "[UNKNOWN" in text else text
+
+    corrected = {
+        f.field_key: _sanitize_text(f.corrected_value)
+        for f in job.fields.all()
+        if f.corrected_value and f.corrected_value.strip()
+    }
     raw_items = job.raw_response.get("items", [])
     if raw_items:
-        items_to_publish = raw_items
+        # Human corrections override the extracted primary item.
+        items_to_publish = [dict(raw_items[0], **corrected), *raw_items[1:]] if corrected else raw_items
     else:
         # Single item or user edited fields
         base_item = raw_items[0] if raw_items else {}
@@ -1568,9 +1572,9 @@ def _publish_approved_extraction(job: ExtractionJob, user=None):
             "model_name": fields_dict.get("model_name", base_item.get("model_name", job.document.title or "موديل طبي معتمد")),
             "sku": fields_dict.get("sku", base_item.get("sku", f"MOD-{job.job_number}")),
             "supplier_price_usd": fields_dict.get("supplier_price_usd", base_item.get("supplier_price_usd", "0.00")),
-            "power_specs": fields_dict.get("power_specs", base_item.get("power_specs", "220V 50Hz")),
-            "standard_warranty_months": fields_dict.get("standard_warranty_months", base_item.get("standard_warranty_months", "24")),
-            "optional_accessories": fields_dict.get("optional_accessories", base_item.get("optional_accessories", "")),
+            "power_specs": _clean(fields_dict.get("power_specs", base_item.get("power_specs", ""))),
+            "standard_warranty_months": _clean(fields_dict.get("standard_warranty_months", base_item.get("standard_warranty_months", "0"))) or "0",
+            "optional_accessories": _clean(fields_dict.get("optional_accessories", base_item.get("optional_accessories", ""))),
             "image_url": fields_dict.get("image_url", base_item.get("image_url", "")),
             "description": base_item.get("description", job.document.title),
             "specifications": base_item.get("specifications", {}),
@@ -1604,22 +1608,26 @@ def _publish_approved_extraction(job: ExtractionJob, user=None):
             },
         )
 
-        mfg_code = item.get("manufacturer_code", "HEROMAX")
-        mfg_name_ar = _sanitize_text(item.get("manufacturer_name_ar", "شركة هيروماكس للأجهزة الطبية المحدودة (الصين)"))
-        mfg_name_en = _sanitize_text(item.get("manufacturer_name_en", "HEROMAX Co.,Ltd."))
+        mfg_code = item.get("manufacturer_code") or "UNKNOWN"
+        mfg_name_ar = _sanitize_text(item.get("manufacturer_name_ar") or "مصنّع غير معروف — يحتاج مراجعة")
+        mfg_name_en = _sanitize_text(item.get("manufacturer_name_en") or "Unknown manufacturer — needs review")
         manufacturer, _ = Manufacturer.objects.get_or_create(
             code=mfg_code,
             defaults={
                 "name_ar": mfg_name_ar,
                 "name_en": mfg_name_en,
-                "country": item.get("manufacturer_country", "China"),
-                "is_primary_partner": True,
+                "country": item.get("manufacturer_country", ""),
+                "is_primary_partner": False,
             },
         )
 
-        raw_sku = item.get("sku", f"MOD-{job.job_number}")
+        raw_sku = item.get("sku", "")
         sku = _sanitize_text(raw_sku)
-        model_name = _sanitize_text(item.get("model_name", "جهاز طبي معتمد"))
+        model_name = _sanitize_text(item.get("model_name", ""))
+        if not sku or "[UNKNOWN" in sku or not model_name or "[UNKNOWN" in model_name:
+            raise BusinessRuleViolation(
+                "لا يمكن النشر: اسم الموديل أو SKU غير معروف. صحّح الحقول في المراجعة البشرية أولًا."
+            )
         prod_name_ar = _sanitize_text(item.get("product_name_ar", model_name))
         prod_name_en = _sanitize_text(item.get("product_name_en", model_name))
 
@@ -1655,9 +1663,9 @@ def _publish_approved_extraction(job: ExtractionJob, user=None):
         product.save()
 
         try:
-            warranty_months = int(item.get("standard_warranty_months", 24))
+            warranty_months = int(item.get("standard_warranty_months") or 0)
         except (ValueError, TypeError):
-            warranty_months = 24
+            warranty_months = 0
 
         model_obj, _ = ProductModel.objects.update_or_create(
             sku=sku,
@@ -1665,10 +1673,10 @@ def _publish_approved_extraction(job: ExtractionJob, user=None):
                 "product": product,
                 "model_code": sku,
                 "model_name": model_name,
-                "power_requirements": _sanitize_text(item.get("power_specs", "220V 50Hz, 150VA")),
+                "power_requirements": _sanitize_text(item.get("power_specs", "")),
                 "standard_warranty_months": warranty_months,
-                "standard_accessories": _sanitize_text(item.get("standard_accessories", "الكابلات، المحولات، ودليل التشغيل")),
-                "optional_accessories": _sanitize_text(item.get("optional_accessories", "محطة فحص متطورة، طابعة رقمية")),
+                "standard_accessories": _sanitize_text(item.get("standard_accessories", "")),
+                "optional_accessories": _sanitize_text(item.get("optional_accessories", "")),
                 "specifications": item.get("specifications", {}),
                 "image_url": image_url,
                 "approval_status": ProductModel.ApprovalStatus.APPROVED,
@@ -1678,8 +1686,9 @@ def _publish_approved_extraction(job: ExtractionJob, user=None):
             },
         )
 
-        # Set pricing in PriceList only if supplier_price_usd > 0
-        raw_price = item.get("supplier_price_usd", "0.00")
+        # Set pricing in PriceList only if a real supplier price was read;
+        # an UNKNOWN/empty price publishes the model without a price item.
+        raw_price = _clean(item.get("supplier_price_usd", "")) or "0.00"
         try:
             cost_val = Decimal(str(raw_price))
             if cost_val > 0:
@@ -1696,7 +1705,8 @@ def _publish_approved_extraction(job: ExtractionJob, user=None):
                     },
                 )
         except Exception as e:
-            logger.warning("Error publishing price list item for %s: %s", sku, e)
+            # Publish failures must surface to the reviewer, not be swallowed.
+            raise BusinessRuleViolation(f"فشل نشر سعر الموديل {sku}: {e}") from e
 
         log_event(
             "catalog.model_published_from_ai",

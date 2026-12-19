@@ -7,7 +7,7 @@ const resources = {
       app: { name: 'SMSES', tagline: 'نظام المبيعات والهندسة الطبية' },
       login: { title: 'تسجيل الدخول', email: 'البريد الإلكتروني', password: 'كلمة المرور', otp: 'رمز التحقق (MFA)', submit: 'دخول', otpRequired: 'أدخل رمز التحقق من تطبيق المصادقة', failed: 'بيانات الدخول غير صحيحة', locked: 'الحساب مقفل مؤقتاً' },
       nav: { dashboard: 'لوحة التحكم', customers: 'العملاء', catalog: 'الكتالوج الطبي', priceLists: 'قوائم الأسعار', quotations: 'عروض الأسعار', deals: 'الصفقات وأوامر البيع', procurement: 'المشتريات والمورد الصيني', shipments: 'الشحن والتتبع', inventory: 'المخزون والأصول', accounting: 'المحاسبة والقيود', payments: 'الفواتير والمدفوعات', biomedical: 'الهندسة الطبية والصيانة', documents: 'المستندات والذكاء الاصطناعي', users: 'المستخدمون', audit: 'سجل التدقيق', logout: 'خروج', language: 'English' },
-      common: { loading: 'جاري التحميل…', empty: 'لا توجد بيانات', create: 'إضافة', save: 'حفظ', cancel: 'إلغاء', active: 'نشط', inactive: 'معطّل', search: 'بحث', noAccess: 'لا تملك صلاحية لهذه الصفحة', error: 'حدث خطأ' },
+      common: { status: 'الحالة', loading: 'جاري التحميل…', empty: 'لا توجد بيانات', create: 'إضافة', save: 'حفظ', cancel: 'إلغاء', active: 'نشط', inactive: 'معطّل', search: 'بحث', noAccess: 'لا تملك صلاحية لهذه الصفحة', error: 'حدث خطأ' },
       inventory: {
         title: 'المخزون والأصول الطبية (متعدد الملكية والحيازة)',
         assetsTab: 'الأجهزة والأرقام التسلسلية',
@@ -460,7 +460,7 @@ const resources = {
       app: { name: 'SMSES', tagline: 'Medical Sales & Engineering System' },
       login: { title: 'Sign in', email: 'Email', password: 'Password', otp: 'One-time code (MFA)', submit: 'Sign in', otpRequired: 'Enter the code from your authenticator app', failed: 'Invalid credentials', locked: 'Account temporarily locked' },
       nav: { dashboard: 'Dashboard', customers: 'Customers', catalog: 'Catalog', priceLists: 'Price Lists', quotations: 'Quotations', deals: 'Deals & Orders', procurement: 'Procurement', shipments: 'Shipments', inventory: 'Inventory & Assets', accounting: 'Accounting & GL', payments: 'Invoices & Payments', biomedical: 'Biomedical & Maintenance', documents: 'Documents & AI', users: 'Users', audit: 'Audit log', logout: 'Sign out', language: 'العربية' },
-      common: { loading: 'Loading…', empty: 'No data', create: 'Add', save: 'Save', cancel: 'Cancel', active: 'Active', inactive: 'Disabled', search: 'Search', noAccess: 'You do not have access to this page', error: 'Something went wrong' },
+      common: { status: 'Status', loading: 'Loading…', empty: 'No data', create: 'Add', save: 'Save', cancel: 'Cancel', active: 'Active', inactive: 'Disabled', search: 'Search', noAccess: 'You do not have access to this page', error: 'Something went wrong' },
       inventory: {
         title: 'Multi-Ownership Inventory & Serial Assets',
         assetsTab: 'Medical Assets & S/N',

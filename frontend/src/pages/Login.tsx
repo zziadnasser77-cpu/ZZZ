@@ -32,7 +32,7 @@ export default function LoginPage() {
       } else if (err instanceof ApiError && err.code === 'locked') {
         setError(t('login.locked') || 'الحساب مقفل مؤقتاً لمحاولات خاطئة')
       } else {
-        setError(t('login.failed') || 'بيانات الدخول غير صحيحة. تأكد من إدخال 1 و 1')
+        setError(t('login.failed') || 'بيانات الدخول غير صحيحة')
       }
     } finally {
       setBusy(false)
@@ -44,12 +44,6 @@ export default function LoginPage() {
     await performLogin(email, password, needOtp ? otp : undefined)
   }
 
-  // Quick 1-click Dev login
-  async function handleQuickDevLogin() {
-    setEmail('1')
-    setPassword('1')
-    await performLogin('1', '1')
-  }
 
   return (
     <div className="login-wrapper" style={{
@@ -104,41 +98,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Quick Dev Login Callout */}
-        <div style={{
-          padding: '1rem 1.75rem 0.5rem',
-          background: '#f8fafc',
-          borderBottom: '1px solid #e2e8f0'
-        }}>
-          <button
-            type="button"
-            onClick={handleQuickDevLogin}
-            disabled={busy}
-            style={{
-              width: '100%',
-              padding: '0.75rem 1rem',
-              background: '#ecfdf5',
-              border: '1.5px dashed #059669',
-              borderRadius: '10px',
-              color: '#065f46',
-              fontWeight: 700,
-              fontSize: '0.9rem',
-              cursor: busy ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              transition: 'all 0.2s ease',
-              boxShadow: '0 1px 3px rgba(5, 150, 105, 0.1)'
-            }}
-            onMouseOver={(e) => (e.currentTarget.style.background = '#d1fae5')}
-            onMouseOut={(e) => (e.currentTarget.style.background = '#ecfdf5')}
-          >
-            <span>⚡</span>
-            <span>تسجيل دخول سريع كمسؤول (1 / 1)</span>
-          </button>
-        </div>
-
         {/* Form Body */}
         <form onSubmit={submit} style={{ padding: '1.5rem 1.75rem 2rem' }}>
           {error && (
@@ -178,7 +137,7 @@ export default function LoginPage() {
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="أدخل 1 أو اسم المستخدم"
+                placeholder="اسم المستخدم أو البريد الإلكتروني"
                 required
                 style={{
                   width: '100%',
@@ -236,7 +195,7 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="أدخل 1 أو كلمة المرور"
+                placeholder="كلمة المرور"
                 required
                 style={{
                   width: '100%',
@@ -318,17 +277,6 @@ export default function LoginPage() {
             {busy ? 'جاري التحقق وتسجيل الدخول…' : 'تسجيل الدخول'}
           </button>
 
-          <div style={{
-            marginTop: '1.5rem',
-            paddingTop: '1rem',
-            borderTop: '1px solid #f1f5f9',
-            textAlign: 'center',
-            fontSize: '0.8rem',
-            color: '#64748b'
-          }}>
-            <span>بيانات التطوير السريعة: </span>
-            <strong style={{ color: '#0f172a' }}>المستخدم: 1 | كلمة المرور: 1</strong>
-          </div>
         </form>
       </div>
     </div>

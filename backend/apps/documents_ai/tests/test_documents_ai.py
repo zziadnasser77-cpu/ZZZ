@@ -55,7 +55,11 @@ def test_human_review_and_approval(sample_document, admin_user):
         user=admin_user,
     )
 
+    # Reviewer must supply identity fields the extractor could not read;
+    # publishing with UNKNOWN model/SKU is refused.
     corrections = {
+        "model_name": "Digital Radiography DR-500",
+        "sku": "CN-DR500-GEN3",
         "optional_accessories": "محطة عمل إضافية وطابعة ليزرية طبية",
         "supplier_price_usd": "18000.00",
     }
@@ -106,7 +110,7 @@ def test_extraction_publishing_and_rollback(sample_document, admin_user):
     )
     reviewed_price = review_and_approve_extraction(
         job=job_price,
-        field_corrections={"sku": "CN-DR500-GEN3", "supplier_price_usd": "20000.00"},
+        field_corrections={"sku": "CN-DR500-GEN3", "model_name": "Digital Radiography DR-500", "supplier_price_usd": "20000.00"},
         is_approved=True,
         review_notes="اعتماد قائمة الأسعار",
         user=admin_user,

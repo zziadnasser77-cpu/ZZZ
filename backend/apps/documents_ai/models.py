@@ -78,7 +78,7 @@ class ExtractionJob(BaseModel):
     status = models.CharField(max_length=25, choices=Status.choices, default=Status.PENDING)
     provider = models.CharField(max_length=50, default="GEMINI_FLASH_GATEWAY")
     raw_response = models.JSONField(default=dict, blank=True)
-    confidence_score = models.DecimalField(max_digits=4, decimal_places=3, default=Decimal("0.950"))
+    confidence_score = models.DecimalField(max_digits=4, decimal_places=3, default=Decimal("0"))
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -109,7 +109,7 @@ class ExtractionField(BaseModel):
     extracted_value = models.TextField()
     corrected_value = models.TextField(blank=True)
     page_number = models.PositiveIntegerField(default=1)
-    confidence = models.DecimalField(max_digits=4, decimal_places=3, default=Decimal("0.950"))
+    confidence = models.DecimalField(max_digits=4, decimal_places=3, default=Decimal("0"))
     is_approved = models.BooleanField(default=False)
     is_unknown_or_missing = models.BooleanField(default=False)
 

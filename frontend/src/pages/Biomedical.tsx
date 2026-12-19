@@ -482,7 +482,8 @@ export default function BiomedicalPage() {
           {loading ? (
             <div>{t('common.loading')}</div>
           ) : (
-            <table className="table" style={{ width: '100%' }}>
+            <div className="table-container">
+              <table className="table" style={{ width: '100%' }}>
               <thead>
                 <tr>
                   <th>{t('biomedical.protocolNumber')}</th>
@@ -533,6 +534,7 @@ export default function BiomedicalPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
@@ -544,7 +546,8 @@ export default function BiomedicalPage() {
           {loading ? (
             <div>{t('common.loading')}</div>
           ) : (
-            <table className="table" style={{ width: '100%' }}>
+            <div className="table-container">
+              <table className="table" style={{ width: '100%' }}>
               <thead>
                 <tr>
                   <th>{t('biomedical.contractNumber')}</th>
@@ -574,6 +577,7 @@ export default function BiomedicalPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
@@ -585,7 +589,8 @@ export default function BiomedicalPage() {
           {loading ? (
             <div>{t('common.loading')}</div>
           ) : (
-            <table className="table" style={{ width: '100%' }}>
+            <div className="table-container">
+              <table className="table" style={{ width: '100%' }}>
               <thead>
                 <tr>
                   <th>اسم القطعة</th>
@@ -615,6 +620,7 @@ export default function BiomedicalPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}

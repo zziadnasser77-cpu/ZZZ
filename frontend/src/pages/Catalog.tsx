@@ -22,7 +22,7 @@ interface ProductModel {
   specifications?: Record<string, any>
   approved_price?: {
     base_price: string
-    min_price: string
+    min_price?: string
     currency: string
     price_list_code: string
   } | null
@@ -449,7 +449,7 @@ export default function CatalogPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
                 gap: '1.25rem',
               }}
             >
@@ -1174,9 +1174,11 @@ export default function CatalogPage() {
                     <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#15803d', margin: '0.35rem 0' }}>
                       ${Number(selectedModelDetail.model.approved_price.base_price).toLocaleString('en-US', { minimumFractionDigits: 2 })} USD
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: '#166534' }}>
-                      الحد الأدنى المسموح به للبيع: ${Number(selectedModelDetail.model.approved_price.min_price).toLocaleString('en-US', { minimumFractionDigits: 2 })} USD
-                    </div>
+                    {selectedModelDetail.model.approved_price.min_price && (
+                      <div style={{ fontSize: '0.78rem', color: '#166534' }}>
+                        الحد الأدنى المسموح به للبيع: ${Number(selectedModelDetail.model.approved_price.min_price).toLocaleString('en-US', { minimumFractionDigits: 2 })} USD
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div

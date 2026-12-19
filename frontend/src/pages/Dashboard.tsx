@@ -372,7 +372,8 @@ export default function Dashboard() {
                     )}
                   </div>
                   <div style={{ overflowX: 'auto' }}>
-                    <table>
+                    <div className="table-container">
+                      <table>
                       <thead>
                         <tr>
                           <th>{t('dashboard.aging.customer')}</th>
@@ -405,6 +406,7 @@ export default function Dashboard() {
                         ))}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 </div>
               )}
@@ -492,7 +494,8 @@ export default function Dashboard() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
             <div className="card">
               <h4 style={{ margin: '0 0 0.75rem 0' }}>أعلى العملاء إيراداً</h4>
-              <table>
+              <div className="table-container">
+                <table>
                 <thead>
                   <tr>
                     <th>العميل</th>
@@ -510,11 +513,13 @@ export default function Dashboard() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             <div className="card">
               <h4 style={{ margin: '0 0 0.75rem 0' }}>الموديلات الطبية الأكثر مبيعاً</h4>
-              <table>
+              <div className="table-container">
+                <table>
                 <thead>
                   <tr>
                     <th>الموديل</th>
@@ -532,6 +537,7 @@ export default function Dashboard() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         </div>
@@ -574,7 +580,8 @@ export default function Dashboard() {
 
           <div className="card">
             <h4 style={{ margin: '0 0 0.75rem 0' }}>أداء المهندسين الطبيين</h4>
-            <table>
+            <div className="table-container">
+              <table>
               <thead>
                 <tr>
                   <th>المهندس الطبي</th>
@@ -594,6 +601,7 @@ export default function Dashboard() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -625,7 +633,8 @@ export default function Dashboard() {
             {warranties.warranties.expiring_30d.length === 0 ? (
               <p style={{ color: 'var(--muted)' }}>لا توجد أجهزة قريبة من انتهاء الضمان حالياً.</p>
             ) : (
-              <table>
+              <div className="table-container">
+                <table>
                 <thead>
                   <tr>
                     <th>عقد الضمان</th>
@@ -649,6 +658,7 @@ export default function Dashboard() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
         </div>
@@ -688,7 +698,8 @@ export default function Dashboard() {
             {logistics.active_shipments.length === 0 ? (
               <p style={{ color: 'var(--muted)' }}>لا توجد شحنات في العبور حالياً.</p>
             ) : (
-              <table>
+              <div className="table-container">
+                <table>
                 <thead>
                   <tr>
                     <th>رقم الشحنة</th>
@@ -712,6 +723,7 @@ export default function Dashboard() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
         </div>

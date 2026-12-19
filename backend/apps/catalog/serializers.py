@@ -95,12 +95,18 @@ class ProductModelSerializer(serializers.ModelSerializer):
         if not item:
             item = obj.price_list_items.filter(price_list__is_active=True).first()
         if item:
-            return {
+            data = {
                 "base_price": str(item.base_price),
-                "min_price": str(item.min_price),
                 "currency": item.price_list.currency,
                 "price_list_code": item.price_list.code,
             }
+            # Negotiation floor is sensitive: only users who may see supplier
+            # cost (pricing.cost.view) receive min_price at all.
+            request = self.context.get("request")
+            user = getattr(request, "user", None)
+            if user is not None and getattr(user, "is_authenticated", False) and user.has_perm_code("pricing.cost.view"):
+                data["min_price"] = str(item.min_price)
+            return data
         return None
 
 

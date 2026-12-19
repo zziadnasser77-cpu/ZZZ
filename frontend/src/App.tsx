@@ -385,6 +385,8 @@ export default function App() {
         <Route path="inventory" element={<Guard perm="inventory.asset.view"><InventoryPage /></Guard>} />
         <Route path="accounting" element={<Guard perm="accounting.entry.view"><AccountingPage /></Guard>} />
         <Route path="payments" element={<Guard perm="payments.invoice.view"><PaymentsPage /></Guard>} />
+        <Route path="invoices" element={<Navigate to="/payments" replace />} />
+        <Route path="purchases" element={<Navigate to="/procurement" replace />} />
         <Route path="biomedical" element={<Guard perm="biomedical.ticket.view"><BiomedicalPage /></Guard>} />
         <Route path="documents" element={<Guard perm="documents.document.view"><DocumentsAIPage /></Guard>} />
         <Route path="users" element={<Guard perm="identity.user.view"><UsersPage /></Guard>} />

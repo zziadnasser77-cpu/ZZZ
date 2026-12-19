@@ -609,7 +609,8 @@ export default function DocumentsAIPage() {
             </div>
 
             <h4>الحقول المستخرجة ومطابقتها</h4>
-            <table className="table" style={{ width: '100%', marginBottom: '16px' }}>
+            <div className="table-container">
+              <table className="table" style={{ width: '100%', marginBottom: '16px' }}>
               <thead>
                 <tr>
                   <th>اسم الحقل</th>
@@ -650,6 +651,7 @@ export default function DocumentsAIPage() {
                 ))}
               </tbody>
             </table>
+            </div>
 
             <div style={{ marginBottom: '16px' }}>
               <label style={{ fontWeight: 600, display: 'block', marginBottom: '4px' }}>ملاحظات وتوثيق المراجعة البشرية:</label>

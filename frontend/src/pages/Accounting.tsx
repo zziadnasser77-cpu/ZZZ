@@ -358,7 +358,8 @@ export default function AccountingPage() {
           {loading ? (
             <div>{t('common.loading')}</div>
           ) : (
-            <table className="table" style={{ width: '100%' }}>
+            <div className="table-container">
+              <table className="table" style={{ width: '100%' }}>
               <thead>
                 <tr>
                   <th>{t('accounting.code')}</th>
@@ -384,6 +385,7 @@ export default function AccountingPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
@@ -409,7 +411,8 @@ export default function AccountingPage() {
           {loading || !trialBalance ? (
             <div>{t('common.loading')}</div>
           ) : (
-            <table className="table" style={{ width: '100%' }}>
+            <div className="table-container">
+              <table className="table" style={{ width: '100%' }}>
               <thead>
                 <tr>
                   <th>{t('accounting.code')}</th>
@@ -439,6 +442,7 @@ export default function AccountingPage() {
                 </tr>
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
@@ -465,7 +469,8 @@ export default function AccountingPage() {
               </div>
 
               <h4>جدول أسعار الصرف التاريخي</h4>
-              <table className="table" style={{ width: '100%' }}>
+              <div className="table-container">
+                <table className="table" style={{ width: '100%' }}>
                 <thead>
                   <tr>
                     <th>من عملة</th>
@@ -487,6 +492,7 @@ export default function AccountingPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </div>
@@ -511,7 +517,8 @@ export default function AccountingPage() {
             </div>
 
             <h4>أسطر القيد</h4>
-            <table className="table" style={{ width: '100%', marginBottom: '16px' }}>
+            <div className="table-container">
+              <table className="table" style={{ width: '100%', marginBottom: '16px' }}>
               <thead>
                 <tr>
                   <th>{t('accounting.code')}</th>
@@ -541,6 +548,7 @@ export default function AccountingPage() {
                 ))}
               </tbody>
             </table>
+            </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               {selectedEntry.status === 'DRAFT' && can('accounting.entry.post') && (

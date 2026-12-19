@@ -405,7 +405,7 @@ export default function QuotationsPage() {
                 )}
                 {can('sales_orders.deal.create') && (selectedQuote.status === 'ACCEPTED' || selectedQuote.status === 'APPROVED') && (
                   <button className="btn ok" onClick={() => convertMutation.mutate(selectedQuote.id)} disabled={convertMutation.isPending}>
-                    ⚡ {t('quotations.convertToDeal')} وأمر بيع
+                    ⚡ {t('quotations.convertToDeal')}
                   </button>
                 )}
               </div>
@@ -590,7 +590,8 @@ export default function QuotationsPage() {
             {/* LINES EDITOR */}
             <h4 style={{ margin: '1rem 0 0.5rem', color: '#0f172a' }}>بنود الأجهزة والموديلات الطبية مع المواصفات</h4>
             <div style={{ overflowX: 'auto', marginBottom: '1rem' }}>
-              <table>
+              <div className="table-container">
+                <table>
                 <thead>
                   <tr>
                     <th>الجهاز والموديل والمواصفات *</th>
@@ -734,6 +735,7 @@ export default function QuotationsPage() {
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -830,7 +832,8 @@ export default function QuotationsPage() {
               </div>
             </div>
 
-            <table style={{ width: '100%', marginBottom: '1.5rem', borderCollapse: 'collapse' }}>
+            <div className="table-container">
+              <table style={{ width: '100%', marginBottom: '1.5rem', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: '#f1f5f9', borderBottom: '2px solid #cbd5e1' }}>
                   <th style={{ padding: '0.6rem', textAlign: 'right', width: '35px' }}>#</th>
@@ -882,6 +885,7 @@ export default function QuotationsPage() {
                 ))}
               </tbody>
             </table>
+            </div>
 
             {/* TOTALS */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1.5rem' }}>

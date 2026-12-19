@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { api, type Page, resolveImageUrl } from '../api'
+import { useAuth } from '../auth'
 
 interface SalesOrderLine {
   id: string
@@ -28,6 +30,7 @@ interface Deal {
   id: string
   deal_number: string
   title: string
+  customer: string
   customer_name: string
   quotation_number?: string
   commercial_model: string
@@ -42,6 +45,7 @@ interface Deal {
 
 export default function DealsPage() {
   const { t } = useTranslation()
+  const { can } = useAuth()
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null)
 
   const { data, isLoading } = useQuery({
@@ -119,6 +123,29 @@ export default function DealsPage() {
                 )}
               </div>
 
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBlock: '0.75rem' }}>
+                {can('payments.invoice.create') && (
+                  <Link className="btn" to={`/payments?newInvoice=1&deal=${selectedDeal.id}&customer=${selectedDeal.customer}${selectedDeal.sales_orders?.[0] ? `&salesOrder=${selectedDeal.sales_orders[0].id}` : ''}`}>
+                    🧾 إنشاء فاتورة
+                  </Link>
+                )}
+                {can('payments.payment.create') && (
+                  <Link className="btn secondary" to={`/payments?newPayment=1&customer=${selectedDeal.customer}`}>
+                    💳 تسجيل دفعة
+                  </Link>
+                )}
+                {can('procurement.order.create') && (
+                  <Link className="btn secondary" to={`/procurement?new=1&deal=${selectedDeal.id}`}>
+                    🏭 طلب شراء من مورد
+                  </Link>
+                )}
+                {can('shipments.shipment.create') && (
+                  <Link className="btn secondary" to={`/shipments?new=1${selectedDeal.sales_orders?.[0] ? `&salesOrder=${selectedDeal.sales_orders[0].id}` : ''}`}>
+                    🚢 إنشاء شحنة
+                  </Link>
+                )}
+              </div>
+
               <h4>{t('deals.orders')}</h4>
               {selectedDeal.sales_orders?.map((so) => (
                 <div key={so.id} style={{ borderTop: '1px solid var(--border, #e2e8f0)', paddingBlock: '0.5rem' }}>
@@ -126,7 +153,8 @@ export default function DealsPage() {
                     <strong>{so.order_number}</strong>
                     <span className="badge ok">{t(`deals.statuses.${so.status}`)}</span>
                   </div>
-                  <table style={{ marginBlockStart: '0.5rem' }}>
+                  <div className="table-container">
+                    <table style={{ marginBlockStart: '0.5rem' }}>
                     <thead>
                       <tr>
                         <th style={{ width: '50px' }}>الصورة</th>
@@ -163,6 +191,7 @@ export default function DealsPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               ))}
               {(!selectedDeal.sales_orders || selectedDeal.sales_orders.length === 0) && (

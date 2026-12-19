@@ -9,7 +9,9 @@ import LoginPage from './pages/Login'
 describe('Login page', () => {
   it('renders Arabic by default with RTL document direction', () => {
     render(<AuthProvider><MemoryRouter><LoginPage /></MemoryRouter></AuthProvider>)
-    expect(screen.getByLabelText('البريد الإلكتروني')).toBeInTheDocument()
+    expect(screen.getByLabelText('اسم المستخدم أو البريد:')).toBeInTheDocument()
+    // No quick/dev admin login may ever ship on the public login page.
+    expect(screen.queryByText(/دخول سريع|بيانات التطوير/)).not.toBeInTheDocument()
     expect(document.documentElement.dir).toBe('rtl')
   })
 
