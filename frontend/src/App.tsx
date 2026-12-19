@@ -1,23 +1,23 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from './auth'
-import LoginPage from './pages/Login'
-import Dashboard from './pages/Dashboard'
-import UsersPage from './pages/Users'
-import AuditPage from './pages/Audit'
-import CustomersPage from './pages/Customers'
-import CatalogPage from './pages/Catalog'
-import PriceListsPage from './pages/PriceLists'
-import QuotationsPage from './pages/Quotations'
-import DealsPage from './pages/Deals'
-import ProcurementPage from './pages/Procurement'
-import ShipmentsPage from './pages/Shipments'
-import InventoryPage from './pages/Inventory'
-import AccountingPage from './pages/Accounting'
-import PaymentsPage from './pages/Payments'
-import BiomedicalPage from './pages/Biomedical'
-import DocumentsAIPage from './pages/DocumentsAI'
+const LoginPage = lazy(() => import('./pages/Login'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const UsersPage = lazy(() => import('./pages/Users'))
+const AuditPage = lazy(() => import('./pages/Audit'))
+const CustomersPage = lazy(() => import('./pages/Customers'))
+const CatalogPage = lazy(() => import('./pages/Catalog'))
+const PriceListsPage = lazy(() => import('./pages/PriceLists'))
+const QuotationsPage = lazy(() => import('./pages/Quotations'))
+const DealsPage = lazy(() => import('./pages/Deals'))
+const ProcurementPage = lazy(() => import('./pages/Procurement'))
+const ShipmentsPage = lazy(() => import('./pages/Shipments'))
+const InventoryPage = lazy(() => import('./pages/Inventory'))
+const AccountingPage = lazy(() => import('./pages/Accounting'))
+const PaymentsPage = lazy(() => import('./pages/Payments'))
+const BiomedicalPage = lazy(() => import('./pages/Biomedical'))
+const DocumentsAIPage = lazy(() => import('./pages/DocumentsAI'))
 import NotificationCenter from './components/NotificationCenter'
 
 function Guard({ perm, children }: { perm?: string; children: React.ReactNode }) {
@@ -361,7 +361,7 @@ function Shell() {
         {/* MAIN CONTENT OUTLET */}
         <main className="main-content fade-in">
           <div className="content-container">
-            <Outlet />
+            <Suspense fallback={<div className="card">{t('common.loading')}</div>}><Outlet /></Suspense>
           </div>
         </main>
       </div>
@@ -371,7 +371,7 @@ function Shell() {
 
 export default function App() {
   return (
-    <Routes>
+    <Suspense fallback={<div className="main-content">Loading...</div>}><Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<Shell />}>
         <Route index element={<Dashboard />} />
@@ -391,6 +391,6 @@ export default function App() {
         <Route path="audit" element={<Guard perm="audit.event.view"><AuditPage /></Guard>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    </Routes></Suspense>
   )
 }
